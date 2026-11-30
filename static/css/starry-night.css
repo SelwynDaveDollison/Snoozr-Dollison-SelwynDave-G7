@@ -33,8 +33,8 @@
 
     /* Text */
     --text-primary: #f8faff;
-    --text-secondary: #a2b0d7;
-    --text-muted: #6f7fba;
+    --text-secondary: #d1dcfa;
+    --text-muted: #b8c7ea;
 
     /* Transitions & Shadows */
     --transition-smooth: all 0.35s cubic-bezier(0.16, 1, 0.3, 1);
@@ -255,7 +255,63 @@ h1, h2, h3, h4, h5, h6, .brand-title {
 }
 
 .form-control.starry-input::placeholder {
-    color: var(--text-muted) !important;
+    color: #9ab0de !important;
+}
+
+/* Enhanced Contrast for Form Helper Texts, Captions & Labels */
+.form-text,
+.text-muted,
+.starry-glass-card .text-muted,
+.starry-glass-card .form-text {
+    color: #c5d3f2 !important;
+    font-size: 0.84rem;
+}
+
+.text-secondary,
+.starry-glass-card .text-secondary {
+    color: #dbe4fc !important;
+}
+
+.form-label,
+.starry-glass-card .form-label {
+    color: #f1f5f9 !important;
+}
+
+/* High-Contrast Password Toggle Button */
+.password-toggle-btn {
+    color: var(--star-gold) !important;
+    opacity: 0.95;
+    padding: 6px 10px !important;
+    cursor: pointer;
+    transition: var(--transition-smooth);
+}
+
+.password-toggle-btn:hover {
+    color: #ffffff !important;
+    opacity: 1;
+    transform: translateY(-50%) scale(1.15) !important;
+    filter: drop-shadow(0 0 8px var(--star-gold-glow));
+}
+
+.password-toggle-btn i {
+    font-size: 1.25rem !important;
+    color: var(--star-gold) !important;
+    vertical-align: middle;
+}
+
+.password-toggle-btn:hover i {
+    color: #ffffff !important;
+}
+
+/* Keyboard shortcut badge */
+kbd {
+    background-color: rgba(255, 209, 102, 0.22) !important;
+    color: var(--star-gold) !important;
+    border: 1px solid rgba(255, 209, 102, 0.45) !important;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-family: inherit;
+    font-size: 0.8rem;
 }
 
 .starry-input-group:focus-within .input-icon {
