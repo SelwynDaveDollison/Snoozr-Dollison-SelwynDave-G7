@@ -69,8 +69,8 @@
         <div class="position-relative">
             <i class="bi bi-shield-lock-fill input-icon"></i>
             {{ form.password1 }}
-            <button type="button" class="btn btn-link position-absolute end-0 top-50 translate-middle-y text-muted text-decoration-none me-2 p-1 password-toggle-btn" onclick="togglePasswordVisibility('id_password1', this)" style="z-index: 5;" title="Show password">
-                <i class="bi bi-eye fs-6"></i>
+            <button type="button" class="btn btn-link position-absolute end-0 top-50 translate-middle-y text-decoration-none me-2 p-1 password-toggle-btn" onclick="togglePasswordVisibility('id_password1', this)" style="z-index: 5;" title="Show password">
+                <i class="bi bi-eye fs-5 text-warning"></i>
             </button>
         </div>
         {% if form.password1.errors %}
@@ -86,8 +86,8 @@
         <div class="position-relative">
             <i class="bi bi-shield-check input-icon"></i>
             {{ form.password2 }}
-            <button type="button" class="btn btn-link position-absolute end-0 top-50 translate-middle-y text-muted text-decoration-none me-2 p-1 password-toggle-btn" onclick="togglePasswordVisibility('id_password2', this)" style="z-index: 5;" title="Show password">
-                <i class="bi bi-eye fs-6"></i>
+            <button type="button" class="btn btn-link position-absolute end-0 top-50 translate-middle-y text-decoration-none me-2 p-1 password-toggle-btn" onclick="togglePasswordVisibility('id_password2', this)" style="z-index: 5;" title="Show password">
+                <i class="bi bi-eye fs-5 text-warning"></i>
             </button>
         </div>
         {% if form.password2.errors %}
