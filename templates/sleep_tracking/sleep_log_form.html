@@ -55,7 +55,7 @@
                     {% if form.bedtime.errors %}
                         <div class="text-danger small mt-1">{{ form.bedtime.errors.0 }}</div>
                     {% endif %}
-                    <div class="form-text text-muted small">Date & time you fell asleep</div>
+                    <div class="form-text small" style="color: #c5d3f2 !important;">Date & time you fell asleep</div>
                 </div>
 
                 <!-- Wake Time Input -->
@@ -67,17 +67,17 @@
                     {% if form.wake_time.errors %}
                         <div class="text-danger small mt-1">{{ form.wake_time.errors.0 }}</div>
                     {% endif %}
-                    <div class="form-text text-muted small">Date & time you woke up (determines sleep date)</div>
+                    <div class="form-text small" style="color: #c5d3f2 !important;">Date & time you woke up (determines sleep date)</div>
                 </div>
             </div>
 
             <!-- Dynamic Duration Preview Pill -->
             <div id="duration-preview-box" class="p-3 mb-4 rounded-3 text-center" style="background: rgba(112, 214, 255, 0.08); border: 1px dashed rgba(112, 214, 255, 0.35);">
-                <div class="small text-secondary mb-1">Calculated Sleep Duration (BR-08)</div>
+                <div class="small fw-semibold mb-1" style="color: #dbe4fc !important;">Calculated Sleep Duration (BR-08)</div>
                 <div class="fs-4 fw-bold text-cyan-gradient" id="computed-duration-text">
                     {% if is_edit %}{{ log.formatted_duration }} ({{ log.duration_hours }} hrs){% else %}-- hours -- mins{% endif %}
                 </div>
-                <div class="small text-muted mt-1" id="duration-feedback">
+                <div class="small mt-1" id="duration-feedback" style="color: #c5d3f2 !important;">
                     {% if is_edit %}Target Goal: {{ log.target_goal }}h &bull; {% if log.is_goal_met %}<span class="text-success">Goal Met ★</span>{% else %}<span class="text-warning">Below Goal</span>{% endif %}{% else %}Must be between 1 minute and 24 hours (BR-09).{% endif %}
                 </div>
             </div>
@@ -91,7 +91,7 @@
                 {% if form.note.errors %}
                     <div class="text-danger small mt-1">{{ form.note.errors.0 }}</div>
                 {% endif %}
-                <div class="form-text text-muted small">e.g. "Exam week review", "Woke up twice", "Late night gaming"</div>
+                <div class="form-text small" style="color: #c5d3f2 !important;">e.g. "Exam week review", "Woke up twice", "Late night gaming"</div>
             </div>
 
             <!-- Tags Multiple Select (BR-21, BR-22) -->
@@ -100,15 +100,15 @@
                     <label for="{{ form.tags.id_for_label }}" class="form-label small fw-semibold text-secondary mb-0">
                         <i class="bi bi-tags text-success me-1"></i> Attach Personal Tags (Max 5)
                     </label>
-                    <span class="small text-muted" id="tag-count-indicator">Selected: 0/5</span>
+                    <span class="small" id="tag-count-indicator" style="color: #c5d3f2 !important;">Selected: 0/5</span>
                 </div>
                 {{ form.tags }}
                 {% if form.tags.errors %}
                     <div class="text-danger small mt-1">{{ form.tags.errors.0 }}</div>
                 {% endif %}
                 <div class="d-flex justify-content-between align-items-center mt-1">
-                    <div class="form-text text-muted small">Hold <kbd>Ctrl</kbd> (or <kbd>Cmd</kbd> on Mac) to select multiple tags.</div>
-                    <a href="{% url 'sleep_tracking:tags' %}" class="small text-warning text-decoration-none">
+                    <div class="form-text small" style="color: #c5d3f2 !important;">Hold <kbd>Ctrl</kbd> (or <kbd>Cmd</kbd> on Mac) to select multiple tags.</div>
+                    <a href="{% url 'sleep_tracking:tags' %}" class="small text-warning text-decoration-none fw-semibold">
                         + Add new tag
                     </a>
                 </div>

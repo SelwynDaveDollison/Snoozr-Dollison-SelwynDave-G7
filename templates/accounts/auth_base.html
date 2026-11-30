@@ -144,10 +144,11 @@
                 if (!container.querySelector('.password-toggle-btn')) {
                     const btn = document.createElement('button');
                     btn.type = 'button';
-                    btn.className = 'btn btn-link position-absolute end-0 top-50 translate-middle-y text-muted text-decoration-none me-2 p-1 password-toggle-btn';
+                    btn.className = 'btn btn-link position-absolute end-0 top-50 translate-middle-y text-decoration-none me-2 p-1 password-toggle-btn';
                     btn.style.zIndex = '5';
+                    btn.style.color = 'var(--star-gold)';
                     btn.title = 'Show password';
-                    btn.innerHTML = '<i class="bi bi-eye fs-6"></i>';
+                    btn.innerHTML = '<i class="bi bi-eye fs-5 text-warning"></i>';
 
                     btn.addEventListener('click', (e) => {
                         e.preventDefault();
