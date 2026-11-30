@@ -115,6 +115,59 @@
                     ease: 'power3.out'
                 });
             }
+
+            // Auto-dismiss warnings and alert messages after 2.5 seconds
+            const warnings = document.querySelectorAll('.alert, .text-danger, .invalid-feedback');
+            if (warnings.length > 0) {
+                setTimeout(() => {
+                    warnings.forEach(el => {
+                        el.style.transition = 'opacity 0.6s ease, transform 0.6s ease, max-height 0.6s ease';
+                        el.style.opacity = '0';
+                        el.style.transform = 'translateY(-6px)';
+                        setTimeout(() => {
+                            el.style.maxHeight = '0';
+                            el.style.margin = '0';
+                            el.style.padding = '0';
+                            setTimeout(() => el.remove(), 400);
+                        }, 600);
+                    });
+                }, 2500); // 2.5 seconds
+            }
+
+            // Universal Show/Hide Password button for any password input
+            document.querySelectorAll('input[type="password"]').forEach(input => {
+                if (input.dataset.hasToggle) return;
+                input.dataset.hasToggle = 'true';
+                input.classList.add('pe-5');
+
+                const container = input.closest('.position-relative') || input.parentElement;
+                if (!container.querySelector('.password-toggle-btn')) {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'btn btn-link position-absolute end-0 top-50 translate-middle-y text-muted text-decoration-none me-2 p-1 password-toggle-btn';
+                    btn.style.zIndex = '5';
+                    btn.title = 'Show password';
+                    btn.innerHTML = '<i class="bi bi-eye fs-6"></i>';
+
+                    btn.addEventListener('click', (e) => {
+                        e.preventDefault();
+                        const icon = btn.querySelector('i');
+                        if (input.type === 'password') {
+                            input.type = 'text';
+                            icon.classList.remove('bi-eye');
+                            icon.classList.add('bi-eye-slash');
+                            btn.title = 'Hide password';
+                        } else {
+                            input.type = 'password';
+                            icon.classList.remove('bi-eye-slash');
+                            icon.classList.add('bi-eye');
+                            btn.title = 'Show password';
+                        }
+                    });
+
+                    container.appendChild(btn);
+                }
+            });
         });
     </script>
     {% block extra_js %}{% endblock %}
