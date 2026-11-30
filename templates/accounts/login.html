@@ -12,14 +12,6 @@
     <p class="text-muted small">Enter the celestial realm of restful sleep</p>
 </div>
 
-<!-- Quick Demo Login Hint / Autofill Pill -->
-<div class="p-2 mb-3 rounded-3 text-center" style="background: rgba(255, 209, 102, 0.08); border: 1px dashed rgba(255, 209, 102, 0.3);">
-    <span class="small text-secondary">Quick test: </span>
-    <button type="button" class="btn btn-sm py-0 px-2 text-warning fw-semibold" style="font-size: 0.78rem; text-decoration: underline;" onclick="fillDemo('admin', 'admin123')">
-        Fill Admin
-    </button>
-</div>
-
 <form method="POST" action="{% url 'accounts:login' %}" id="login-form">
     {% csrf_token %}
 
@@ -32,15 +24,13 @@
     </div>
 
     <div class="starry-input-group mb-4">
-        <div class="d-flex justify-content-between align-items-center mb-1">
-            <label for="password" class="form-label small fw-semibold text-secondary mb-0">Password</label>
-            <span class="text-muted small" style="cursor: pointer; font-size: 0.8rem;" onclick="togglePasswordVisibility('password', this)">
-                <i class="bi bi-eye"></i> Show
-            </span>
-        </div>
+        <label for="password" class="form-label small fw-semibold text-secondary mb-1">Password</label>
         <div class="position-relative">
             <i class="bi bi-key-fill input-icon"></i>
-            <input type="password" name="password" id="password" class="form-control starry-input" placeholder="Enter your password" required autocomplete="current-password">
+            <input type="password" name="password" id="password" class="form-control starry-input pe-5" placeholder="Enter your password" required autocomplete="current-password">
+            <button type="button" class="btn btn-link position-absolute end-0 top-50 translate-middle-y text-muted text-decoration-none me-2 p-1 password-toggle-btn" onclick="togglePasswordVisibility('password', this)" style="z-index: 5;" title="Show password">
+                <i class="bi bi-eye fs-6"></i>
+            </button>
         </div>
     </div>
 
@@ -62,18 +52,18 @@
 <script>
     function togglePasswordVisibility(inputId, trigger) {
         const input = document.getElementById(inputId);
+        const icon = trigger.querySelector('i') || trigger;
         if (input.type === 'password') {
             input.type = 'text';
-            trigger.innerHTML = '<i class="bi bi-eye-slash"></i> Hide';
+            icon.classList.remove('bi-eye');
+            icon.classList.add('bi-eye-slash');
+            trigger.setAttribute('title', 'Hide password');
         } else {
             input.type = 'password';
-            trigger.innerHTML = '<i class="bi bi-eye"></i> Show';
+            icon.classList.remove('bi-eye-slash');
+            icon.classList.add('bi-eye');
+            trigger.setAttribute('title', 'Show password');
         }
-    }
-
-    function fillDemo(user, pass) {
-        document.getElementById('username').value = user;
-        document.getElementById('password').value = pass;
     }
 </script>
 {% endblock %}
