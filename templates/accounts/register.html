@@ -69,6 +69,9 @@
         <div class="position-relative">
             <i class="bi bi-shield-lock-fill input-icon"></i>
             {{ form.password1 }}
+            <button type="button" class="btn btn-link position-absolute end-0 top-50 translate-middle-y text-muted text-decoration-none me-2 p-1 password-toggle-btn" onclick="togglePasswordVisibility('id_password1', this)" style="z-index: 5;" title="Show password">
+                <i class="bi bi-eye fs-6"></i>
+            </button>
         </div>
         {% if form.password1.errors %}
         <div class="text-danger small mt-1" style="font-size: 0.78rem;">{{ form.password1.errors.0 }}</div>
@@ -83,6 +86,9 @@
         <div class="position-relative">
             <i class="bi bi-shield-check input-icon"></i>
             {{ form.password2 }}
+            <button type="button" class="btn btn-link position-absolute end-0 top-50 translate-middle-y text-muted text-decoration-none me-2 p-1 password-toggle-btn" onclick="togglePasswordVisibility('id_password2', this)" style="z-index: 5;" title="Show password">
+                <i class="bi bi-eye fs-6"></i>
+            </button>
         </div>
         {% if form.password2.errors %}
         <div class="text-danger small mt-1" style="font-size: 0.78rem;">{{ form.password2.errors.0 }}</div>
@@ -110,6 +116,26 @@
 </div>
 
 <script>
+    function togglePasswordVisibility(inputId, trigger) {
+        let input = document.getElementById(inputId);
+        if (!input) {
+            input = document.querySelector(`input[name="${inputId}"]`);
+        }
+        if (!input) return;
+        const icon = trigger.querySelector('i') || trigger;
+        if (input.type === 'password') {
+            input.type = 'text';
+            icon.classList.remove('bi-eye');
+            icon.classList.add('bi-eye-slash');
+            trigger.setAttribute('title', 'Hide password');
+        } else {
+            input.type = 'password';
+            icon.classList.remove('bi-eye-slash');
+            icon.classList.add('bi-eye');
+            trigger.setAttribute('title', 'Show password');
+        }
+    }
+
     // Live password matching check
     document.addEventListener('DOMContentLoaded', () => {
         const p1 = document.querySelector('input[name="password1"]');
