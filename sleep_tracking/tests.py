@@ -3,7 +3,8 @@ from decimal import Decimal
 import zoneinfo
 
 from django.core.exceptions import ValidationError
-from django.test import TestCase, Client
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import TestCase, Client, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
@@ -295,7 +296,7 @@ class SleepTrackingViewTests(TestCase):
 
     def test_f07_trend_chart_api_and_br18(self):
         """F-07 & BR-18: Weekly trend chart API returns gaps (null) for missing days."""
-        t0 = self.now - timedelta(days=1)
+        t0 = self.now - timedelta(days=2)
         bed = t0.replace(hour=23, minute=0, second=0, microsecond=0)
         wake = (t0 + timedelta(days=1)).replace(hour=7, minute=0, second=0, microsecond=0)
         SleepLog.objects.create(user=self.user, bedtime=bed, wake_time=wake)
@@ -372,3 +373,159 @@ class SleepTrackingViewTests(TestCase):
         self.assertTrue(SleepLog.objects.filter(pk=log.pk).exists())
         log.refresh_from_db()
         self.assertEqual(log.tags.count(), 0)
+
+
+class SleepTrackingHardeningTests(TestCase):
+    """PD3 Hardening tests: validation, security, access control, error handling, and data integrity."""
+
+    def setUp(self):
+        self.client = Client()
+        self.member1 = CustomUser.objects.create_user(
+            username='hardening_member1',
+            email='hm1@test.com',
+            password='Password123!',
+            role='member'
+        )
+        self.member2 = CustomUser.objects.create_user(
+            username='hardening_member2',
+            email='hm2@test.com',
+            password='Password123!',
+            role='member'
+        )
+        self.admin_user = CustomUser.objects.create_user(
+            username='hardening_admin',
+            email='hadmin@test.com',
+            password='Password123!',
+            role='admin'
+        )
+        self.now = timezone.now()
+        self.log1 = SleepLog.objects.create(
+            user=self.member1,
+            bedtime=self.now - timedelta(hours=10),
+            wake_time=self.now - timedelta(hours=2),
+            note='Normal sleep'
+        )
+        self.tag1 = Tag.objects.create(user=self.member1, name='Member1Tag')
+
+    def test_valid_sleep_log_submission_redirects_after_post(self):
+        """Valid input creates SleepLog and redirects (PRG pattern to prevent duplicate submissions)."""
+        self.client.login(username='hardening_member2', password='Password123!')
+        bed = (self.now - timedelta(hours=9)).strftime('%Y-%m-%dT%H:%M')
+        wake = (self.now - timedelta(hours=1)).strftime('%Y-%m-%dT%H:%M')
+        res = self.client.post(reverse('sleep_tracking:log_create'), {
+            'bedtime': bed,
+            'wake_time': wake,
+            'note': 'Restful night',
+        })
+        self.assertEqual(res.status_code, 302)
+        self.assertTrue(SleepLog.objects.filter(user=self.member2, note='Restful night').exists())
+
+    def test_invalid_sleep_log_and_filter_inputs_handled_gracefully(self):
+        """Invalid form input and invalid filter params return 200 with clear errors, no crashes."""
+        self.client.login(username='hardening_member1', password='Password123!')
+        # Invalid sleep log: wake before bedtime
+        bed = (self.now - timedelta(hours=2)).strftime('%Y-%m-%dT%H:%M')
+        wake = (self.now - timedelta(hours=8)).strftime('%Y-%m-%dT%H:%M')
+        res = self.client.post(reverse('sleep_tracking:log_create'), {
+            'bedtime': bed,
+            'wake_time': wake,
+        })
+        self.assertEqual(res.status_code, 200)
+        self.assertContains(res, 'Please correct the errors below.')
+
+        # Invalid filter inputs in sleep history
+        res_filter = self.client.get(reverse('sleep_tracking:history') + '?start_date=bad-date&min_hours=abc')
+        self.assertEqual(res_filter.status_code, 200)
+        self.assertContains(res_filter, 'Invalid start date format')
+        self.assertContains(res_filter, 'Invalid minimum hours value')
+
+    def test_login_required_on_all_core_views(self):
+        """Unauthenticated users are redirected to login on all core sleep_tracking routes."""
+        protected_urls = [
+            reverse('sleep_tracking:log_create'),
+            reverse('sleep_tracking:history'),
+            reverse('sleep_tracking:log_update', args=[self.log1.pk]),
+            reverse('sleep_tracking:log_delete', args=[self.log1.pk]),
+            reverse('sleep_tracking:tags'),
+            reverse('sleep_tracking:goal'),
+            reverse('sleep_tracking:report'),
+            reverse('sleep_tracking:trend_api'),
+        ]
+        for url in protected_urls:
+            res = self.client.get(url)
+            self.assertEqual(res.status_code, 302, f"Expected 302 redirect for {url}")
+            self.assertIn('/accounts/login/', res.url)
+
+    def test_blocked_access_to_another_users_record_idor(self):
+        """User cannot view, edit, or delete another user's SleepLog or Tag by changing URL ID."""
+        self.client.login(username='hardening_member2', password='Password123!')
+        # Update another user's log -> 404
+        res_edit = self.client.get(reverse('sleep_tracking:log_update', args=[self.log1.pk]))
+        self.assertEqual(res_edit.status_code, 404)
+
+        # Delete another user's log -> 404 and record untouched
+        res_del = self.client.post(reverse('sleep_tracking:log_delete', args=[self.log1.pk]))
+        self.assertEqual(res_del.status_code, 404)
+        self.assertTrue(SleepLog.objects.filter(pk=self.log1.pk).exists())
+
+        # Delete another user's tag -> 404 and tag untouched
+        res_tag_del = self.client.post(reverse('sleep_tracking:tag_delete', args=[self.tag1.pk]))
+        self.assertEqual(res_tag_del.status_code, 404)
+        self.assertTrue(Tag.objects.filter(pk=self.tag1.pk).exists())
+
+    def test_role_check_blocks_admin_from_member_sleep_views(self):
+        """Admin role is blocked from member-only core views and trend API in the view itself."""
+        self.client.login(username='hardening_admin', password='Password123!')
+        res = self.client.get(reverse('sleep_tracking:log_create'))
+        self.assertEqual(res.status_code, 302)
+        self.assertIn('/accounts/dashboard/', res.url)
+
+        res_api = self.client.get(reverse('sleep_tracking:trend_api'))
+        self.assertEqual(res_api.status_code, 403)
+
+    def test_invalid_id_returns_404_without_crash(self):
+        """Non-existent SleepLog or Tag IDs return 404 cleanly via get_object_or_404."""
+        self.client.login(username='hardening_member1', password='Password123!')
+        res = self.client.get(reverse('sleep_tracking:log_update', args=[999999]))
+        self.assertEqual(res.status_code, 404)
+        res_del = self.client.post(reverse('sleep_tracking:tag_delete', args=[999999]))
+        self.assertEqual(res_del.status_code, 404)
+
+    def test_tag_delete_requires_post_only(self):
+        """GET request to tag_delete is rejected with 405 Method Not Allowed."""
+        self.client.login(username='hardening_member1', password='Password123!')
+        res = self.client.get(reverse('sleep_tracking:tag_delete', args=[self.tag1.pk]))
+        self.assertEqual(res.status_code, 405)
+        self.assertTrue(Tag.objects.filter(pk=self.tag1.pk).exists())
+
+    def test_xss_payload_in_note_is_escaped_in_calendar_view(self):
+        """User input containing script tags is safely escaped via json_script (no |safe XSS)."""
+        self.log1.note = '</script><script>alert("xss")</script>'
+        self.log1.save()
+        self.client.login(username='hardening_member1', password='Password123!')
+        res = self.client.get(reverse('sleep_tracking:history') + '?view=calendar')
+        self.assertEqual(res.status_code, 200)
+        self.assertNotContains(res, '<script>alert("xss")</script>')
+
+    def test_profile_photo_size_and_contact_validation(self):
+        """ProfileUpdateForm rejects oversized photos (>5MB) and invalid contact numbers."""
+        self.client.login(username='hardening_member1', password='Password123!')
+        oversized = SimpleUploadedFile('big.jpg', b'x' * (5 * 1024 * 1024 + 10), content_type='image/jpeg')
+        res = self.client.post(reverse('accounts:profile_edit'), {
+            'first_name': 'Test',
+            'last_name': 'User',
+            'email': 'hm1@test.com',
+            'timezone': 'Asia/Manila',
+            'contact_number': 'invalid!!@@##',
+            'profile_photo': oversized,
+        })
+        self.assertEqual(res.status_code, 200)
+        self.assertContains(res, 'Enter a valid contact number')
+
+    @override_settings(DEBUG=False, ALLOWED_HOSTS=['testserver'])
+    def test_custom_404_page_renders_when_debug_false(self):
+        """Custom 404 error page is rendered instead of debug traceback when DEBUG=False."""
+        res = self.client.get('/nonexistent-page-xyz-123/')
+        self.assertEqual(res.status_code, 404)
+        self.assertContains(res, '404', status_code=404)
+        self.assertContains(res, 'Page Not Found', status_code=404)

@@ -1,5 +1,6 @@
 from django import forms
 from django.core.exceptions import ValidationError
+from django.db import transaction
 from django.utils import timezone
 from .models import SleepLog, Tag, SleepGoal
 from decimal import Decimal
@@ -102,10 +103,11 @@ class SleepLogForm(forms.ModelForm):
         instance = super().save(commit=False)
         instance.user = self.user
         if commit:
-            instance.save()
-            # Save M2M tags through intermediary
-            tags = self.cleaned_data.get('tags', [])
-            instance.tags.set(tags)
+            with transaction.atomic():
+                instance.save()
+                # Save M2M tags through intermediary
+                tags = self.cleaned_data.get('tags', [])
+                instance.tags.set(tags)
         return instance
 
 
@@ -199,10 +201,12 @@ class SleepGoalForm(forms.ModelForm):
         instance = super().save(commit=False)
         instance.user = self.user
         if commit:
-            # If a goal with effective_from already exists, update it, else create new
-            SleepGoal.objects.update_or_create(
-                user=self.user,
-                effective_from=instance.effective_from,
-                defaults={'target_hours': instance.target_hours}
-            )
+            with transaction.atomic():
+                # If a goal with effective_from already exists, update it, else create new
+                goal, _ = SleepGoal.objects.update_or_create(
+                    user=self.user,
+                    effective_from=instance.effective_from,
+                    defaults={'target_hours': instance.target_hours}
+                )
+            return goal
         return instance
