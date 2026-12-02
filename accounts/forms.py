@@ -1,3 +1,4 @@
+import re
 from django import forms
 from django.contrib.auth.forms import UserCreationForm
 from .models import CustomUser, Profile
@@ -115,6 +116,20 @@ class ProfileUpdateForm(forms.ModelForm):
         if CustomUser.objects.filter(email__iexact=email).exclude(pk=self.instance.pk).exists():
             raise forms.ValidationError('This email address is already in use by another account.')
         return email
+
+    def clean_contact_number(self):
+        contact = self.cleaned_data.get('contact_number')
+        if contact:
+            contact = contact.strip()
+            if not re.match(r'^[\d\s+\-().]{5,20}$', contact):
+                raise forms.ValidationError('Enter a valid contact number (digits, spaces, +, -, or parentheses).')
+        return contact
+
+    def clean_profile_photo(self):
+        photo = self.cleaned_data.get('profile_photo')
+        if photo and hasattr(photo, 'size') and photo.size > 5 * 1024 * 1024:
+            raise forms.ValidationError('Profile photo must be 5 MB or smaller.')
+        return photo
 
     def save(self, commit=True):
         user = super().save(commit=commit)

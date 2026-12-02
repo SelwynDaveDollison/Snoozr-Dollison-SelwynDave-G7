@@ -4,6 +4,7 @@ from decimal import Decimal
 from django.contrib import messages
 from django.contrib.auth import login, authenticate, logout
 from django.contrib.auth.decorators import login_required
+from django.db import transaction
 from django.db.models import Avg
 from django.shortcuts import render, redirect
 from django.utils import timezone
@@ -22,15 +23,16 @@ def register_view(request):
     if request.method == 'POST':
         form = RegistrationForm(request.POST)
         if form.is_valid():
-            user = form.save(commit=False)
-            user.role = 'member'  # Default role for new registrations
-            user.save()
-            # BR-14: every new account starts with a default goal of 8.0 hours
-            SleepGoal.objects.get_or_create(
-                user=user,
-                effective_from=timezone.localdate(),
-                defaults={'target_hours': Decimal('8.0')}
-            )
+            with transaction.atomic():
+                user = form.save(commit=False)
+                user.role = 'member'  # Default role for new registrations
+                user.save()
+                # BR-14: every new account starts with a default goal of 8.0 hours
+                SleepGoal.objects.get_or_create(
+                    user=user,
+                    effective_from=timezone.localdate(),
+                    defaults={'target_hours': Decimal('8.0')}
+                )
             messages.success(request, 'Account created successfully! You can now log in.')
             return redirect('accounts:login')
         else:
@@ -179,7 +181,8 @@ def profile_edit(request):
     if request.method == 'POST':
         form = ProfileUpdateForm(request.POST, request.FILES, instance=request.user)
         if form.is_valid():
-            form.save()
+            with transaction.atomic():
+                form.save()
             messages.success(request, 'Your profile and timezone have been updated successfully!')
             return redirect('accounts:profile')
         else:
