@@ -295,7 +295,7 @@ class SleepTrackingViewTests(TestCase):
 
     def test_f07_trend_chart_api_and_br18(self):
         """F-07 & BR-18: Weekly trend chart API returns gaps (null) for missing days."""
-        t0 = self.now - timedelta(days=1)
+        t0 = self.now - timedelta(days=2)
         bed = t0.replace(hour=23, minute=0, second=0, microsecond=0)
         wake = (t0 + timedelta(days=1)).replace(hour=7, minute=0, second=0, microsecond=0)
         SleepLog.objects.create(user=self.user, bedtime=bed, wake_time=wake)
