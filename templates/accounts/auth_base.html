@@ -116,8 +116,8 @@
                 });
             }
 
-            // Auto-dismiss warnings and alert messages after 2.5 seconds
-            const warnings = document.querySelectorAll('.alert, .text-danger, .invalid-feedback');
+            // Auto-dismiss flash alert banners only (never .text-danger links/buttons/icons)
+            const warnings = document.querySelectorAll('.alert.starry-alert');
             if (warnings.length > 0) {
                 setTimeout(() => {
                     warnings.forEach(el => {
