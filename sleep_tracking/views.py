@@ -12,11 +12,13 @@ from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
+from accounts.decorators import member_required
 from .models import SleepLog, Tag, SleepGoal
 from .forms import SleepLogForm, TagForm, SleepGoalForm
 
 
 @login_required
+@member_required
 def sleep_log_create_view(request):
     """
     F-04: Sleep Log Entry
@@ -49,6 +51,7 @@ def sleep_log_create_view(request):
 
 
 @login_required
+@member_required
 def sleep_log_update_view(request, pk):
     """
     F-05 & BR-19: Edit Sleep Log Entry.
@@ -80,6 +83,7 @@ def sleep_log_update_view(request, pk):
 
 
 @login_required
+@member_required
 def sleep_log_delete_view(request, pk):
     """
     F-05 & BR-19: Deleting an entry requires user confirmation and is permanent.
@@ -97,6 +101,7 @@ def sleep_log_delete_view(request, pk):
 
 
 @login_required
+@member_required
 def sleep_history_view(request):
     """
     F-05 & F-11: Sleep History browsable list and calendar view with search & multi-filter.
@@ -130,12 +135,12 @@ def sleep_history_view(request):
         try:
             start_date = datetime.strptime(start_date_str, '%Y-%m-%d').date()
         except ValueError:
-            pass
+            messages.warning(request, "Invalid start date format. Expected YYYY-MM-DD.")
     if end_date_str:
         try:
             end_date = datetime.strptime(end_date_str, '%Y-%m-%d').date()
         except ValueError:
-            pass
+            messages.warning(request, "Invalid end date format. Expected YYYY-MM-DD.")
 
     if start_date and end_date and start_date > end_date:
         messages.error(request, "Start date cannot be later than end date (BR-25).")
@@ -146,19 +151,33 @@ def sleep_history_view(request):
             qs = qs.filter(sleep_date__lte=end_date)
 
     # Duration filters
+    min_val = None
+    max_val = None
     if min_hours:
         try:
-            min_mins = int(float(min_hours) * 60)
-            qs = qs.filter(duration_minutes__gte=min_mins)
+            min_val = float(min_hours)
+            if min_val < 0 or min_val > 24:
+                messages.warning(request, "Minimum hours filter must be between 0 and 24.")
+                min_val = None
         except ValueError:
-            pass
+            messages.warning(request, "Invalid minimum hours value.")
 
     if max_hours:
         try:
-            max_mins = int(float(max_hours) * 60)
-            qs = qs.filter(duration_minutes__lte=max_mins)
+            max_val = float(max_hours)
+            if max_val < 0 or max_val > 24:
+                messages.warning(request, "Maximum hours filter must be between 0 and 24.")
+                max_val = None
         except ValueError:
-            pass
+            messages.warning(request, "Invalid maximum hours value.")
+
+    if min_val is not None and max_val is not None and min_val > max_val:
+        messages.error(request, "Minimum hours cannot be greater than maximum hours.")
+    else:
+        if min_val is not None:
+            qs = qs.filter(duration_minutes__gte=int(min_val * 60))
+        if max_val is not None:
+            qs = qs.filter(duration_minutes__lte=int(max_val * 60))
 
     # BR-24: Sorted newest first
     qs = qs.order_by('-sleep_date', '-wake_time')
@@ -210,6 +229,7 @@ def sleep_history_view(request):
 
 
 @login_required
+@member_required
 def tag_management_view(request):
     """
     F-12 & BR-20 to BR-23: Tag Management.
@@ -238,6 +258,7 @@ def tag_management_view(request):
 
 
 @login_required
+@member_required
 @require_POST
 def tag_delete_view(request, pk):
     """
@@ -251,6 +272,7 @@ def tag_delete_view(request, pk):
 
 
 @login_required
+@member_required
 def sleep_goal_view(request):
     """
     F-08 & F-09: Profile Sleep Goal setting.
@@ -286,6 +308,7 @@ def sleep_goal_view(request):
 
 
 @login_required
+@member_required
 def sleep_summary_report_view(request):
     """
     F-13 & BR-26: Sleep Summary Report for a chosen date range (7 to 90 days).
@@ -322,7 +345,7 @@ def sleep_summary_report_view(request):
             else:
                 messages.error(request, "Start date cannot be later than end date.")
         except ValueError:
-            pass
+            messages.warning(request, "Invalid custom date format. Expected YYYY-MM-DD.")
 
     logs = SleepLog.objects.filter(
         user=request.user,
@@ -391,6 +414,8 @@ def sleep_trend_api(request):
     F-07 & BR-18: Weekly Trend Chart API (selectable 7 to 30 days, default 7).
     Days without an entry appear as null/gaps, not as zero hours.
     """
+    if request.user.role != 'member':
+        return JsonResponse({'error': 'Forbidden: Member role required.'}, status=403)
     days = request.GET.get('days', '7')
     try:
         days = int(days)
