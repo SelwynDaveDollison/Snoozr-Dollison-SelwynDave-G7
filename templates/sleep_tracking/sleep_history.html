@@ -105,9 +105,10 @@
             </div>
         </div>
     </div>
+    {{ calendar_events|json_script:"calendar-events-data" }}
     <script>
         document.addEventListener('DOMContentLoaded', function() {
-            const events = {{ calendar_events_json|safe }};
+            const events = JSON.parse(document.getElementById('calendar-events-data').textContent);
             const grid = document.getElementById('calendar-grid');
             if (events.length === 0) {
                 grid.innerHTML = '<div class="col-12 text-center text-muted py-5">No sleep logs found for the selected period.</div>';
@@ -116,20 +117,45 @@
             events.forEach(ev => {
                 const col = document.createElement('div');
                 col.className = 'col-sm-6 col-md-4 col-lg-3';
-                const card = `
-                    <div class="p-3 rounded-3 h-100" style="background: rgba(255,255,255,0.04); border: 1px solid ${ev.goal_met ? 'rgba(255,209,102,0.4)' : 'rgba(255,255,255,0.1)'};">
-                        <div class="d-flex justify-content-between align-items-center mb-1">
-                            <span class="small text-muted">${ev.start}</span>
-                            ${ev.goal_met ? '<span class="badge bg-warning text-dark">Goal Met ★</span>' : '<span class="badge bg-secondary">Below Goal</span>'}
-                        </div>
-                        <h5 class="fw-bold mb-1 ${ev.goal_met ? 'text-gold-gradient' : 'text-white'}">${ev.title}</h5>
-                        ${ev.note ? `<div class="small text-secondary fst-italic mb-2 text-truncate">"${ev.note}"</div>` : ''}
-                        <a href="${ev.url}" class="btn btn-sm btn-starry-outline w-100 py-1" style="font-size: 0.78rem;">
-                            <i class="bi bi-pencil-square"></i> Edit Entry
-                        </a>
-                    </div>
-                `;
-                col.innerHTML = card;
+
+                const card = document.createElement('div');
+                card.className = 'p-3 rounded-3 h-100';
+                card.style.background = 'rgba(255,255,255,0.04)';
+                card.style.border = `1px solid ${ev.goal_met ? 'rgba(255,209,102,0.4)' : 'rgba(255,255,255,0.1)'}`;
+
+                const header = document.createElement('div');
+                header.className = 'd-flex justify-content-between align-items-center mb-1';
+                const dateSpan = document.createElement('span');
+                dateSpan.className = 'small text-muted';
+                dateSpan.textContent = ev.start;
+                const badge = document.createElement('span');
+                badge.className = ev.goal_met ? 'badge bg-warning text-dark' : 'badge bg-secondary';
+                badge.textContent = ev.goal_met ? 'Goal Met ★' : 'Below Goal';
+                header.appendChild(dateSpan);
+                header.appendChild(badge);
+
+                const title = document.createElement('h5');
+                title.className = `fw-bold mb-1 ${ev.goal_met ? 'text-gold-gradient' : 'text-white'}`;
+                title.textContent = ev.title;
+
+                card.appendChild(header);
+                card.appendChild(title);
+
+                if (ev.note) {
+                    const noteDiv = document.createElement('div');
+                    noteDiv.className = 'small text-secondary fst-italic mb-2 text-truncate';
+                    noteDiv.textContent = `"${ev.note}"`;
+                    card.appendChild(noteDiv);
+                }
+
+                const link = document.createElement('a');
+                link.href = ev.url;
+                link.className = 'btn btn-sm btn-starry-outline w-100 py-1';
+                link.style.fontSize = '0.78rem';
+                link.innerHTML = '<i class="bi bi-pencil-square"></i> Edit Entry';
+                card.appendChild(link);
+
+                col.appendChild(card);
                 grid.appendChild(col);
             });
         });

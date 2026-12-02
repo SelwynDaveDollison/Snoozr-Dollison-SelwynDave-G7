@@ -200,9 +200,10 @@ class SleepGoalForm(forms.ModelForm):
         instance.user = self.user
         if commit:
             # If a goal with effective_from already exists, update it, else create new
-            SleepGoal.objects.update_or_create(
+            goal, _ = SleepGoal.objects.update_or_create(
                 user=self.user,
                 effective_from=instance.effective_from,
                 defaults={'target_hours': instance.target_hours}
             )
+            return goal
         return instance

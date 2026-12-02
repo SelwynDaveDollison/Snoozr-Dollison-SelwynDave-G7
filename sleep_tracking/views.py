@@ -8,6 +8,7 @@ from django.core.paginator import Paginator
 from django.db.models import Avg, Min, Max, Count, Q
 from django.http import JsonResponse
 from django.shortcuts import render, redirect, get_object_or_404
+from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
@@ -169,7 +170,7 @@ def sleep_history_view(request):
     elif goal_status == 'not_met':
         entries = [e for e in entries if not e.is_goal_met]
 
-    # Calendar data JSON for calendar view
+    # Calendar data for calendar view (serialized safely via json_script in template)
     calendar_events = []
     for entry in entries:
         calendar_events.append({
@@ -177,7 +178,7 @@ def sleep_history_view(request):
             'start': str(entry.sleep_date),
             'goal_met': entry.is_goal_met,
             'duration_hours': float(entry.duration_hours),
-            'url': f"/sleep/{entry.pk}/edit/",
+            'url': reverse('sleep_tracking:log_update', args=[entry.pk]),
             'color': '#ffd166' if entry.is_goal_met else '#708090',
             'note': entry.note or '',
         })
@@ -193,7 +194,7 @@ def sleep_history_view(request):
         'page_obj': page_obj,
         'entries_count': len(entries),
         'user_tags': user_tags,
-        'calendar_events_json': json.dumps(calendar_events),
+        'calendar_events': calendar_events,
         'view_mode': view_mode,
         'filter_params': {
             'q': q,
