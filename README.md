@@ -303,9 +303,15 @@ The data model consists of **six relational entities**:
 
 ## 🧪 8. Testing Suite
 
-Run the full automated test suite verifying all 13 features, data models, and 26 business rules:
+Run the full automated Django test suite (**43 tests** covering all 13 features, 26 business rules, and PD3 security/validation hardening):
 ```bash
-python manage.py test accounts sleep_tracking
+python manage.py test
+```
+
+Run tests for a specific app:
+```bash
+python manage.py test accounts
+python manage.py test sleep_tracking
 ```
 
 Run Playwright end-to-end integration tests (optional browser verification):
