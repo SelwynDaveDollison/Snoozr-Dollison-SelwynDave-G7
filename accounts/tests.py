@@ -121,3 +121,20 @@ class AccountFeatureViewTests(TestCase):
         response = self.client.get(reverse('accounts:profile'))
         self.assertEqual(response.status_code, 200)
         self.assertEqual(timezone.get_current_timezone_name(), 'America/New_York')
+
+    def test_landing_page_renders_for_visitors(self):
+        """Public landing page renders with Starry Night background and Sign In / Register CTAs."""
+        response = self.client.get(reverse('landing'))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'starry-canvas-container')
+        self.assertContains(response, 'Start Tracking Free')
+        self.assertContains(response, reverse('accounts:login'))
+        self.assertContains(response, reverse('accounts:register'))
+
+    def test_landing_page_shows_dashboard_cta_for_authenticated_users(self):
+        """Authenticated visitors see a direct Dashboard CTA on the landing page."""
+        self.client.login(username='starry_member', password='password123')
+        response = self.client.get(reverse('landing'))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Open My Dashboard')
+        self.assertContains(response, reverse('accounts:dashboard'))

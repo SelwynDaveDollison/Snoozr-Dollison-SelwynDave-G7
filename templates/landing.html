@@ -1,0 +1,727 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Snoozr — A free, web-based sleep logging and tracking sanctuary built for college students with irregular schedules.">
+    <title>Snoozr &ndash; Sleep Logging &amp; Tracking for College Students</title>
+
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
+    <!-- Snoozr Starry Night Theme -->
+    <link rel="stylesheet" href="{% static 'css/starry-night.css' %}">
+
+    <style>
+        html {
+            scroll-behavior: smooth;
+        }
+
+        /* Higher-contrast glass surfaces for effortless readability over the 3D starfield */
+        .landing-card {
+            background: rgba(10, 16, 42, 0.78);
+            backdrop-filter: blur(22px) saturate(180%);
+            -webkit-backdrop-filter: blur(22px) saturate(180%);
+            border: 1px solid rgba(255, 215, 120, 0.18);
+            border-radius: 22px;
+            box-shadow: 0 20px 50px -12px rgba(0, 0, 0, 0.65);
+            transition: var(--transition-smooth);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .landing-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, transparent 0%, var(--star-gold) 35%, var(--star-cyan) 70%, transparent 100%);
+            opacity: 0.75;
+        }
+
+        .landing-card:hover {
+            border-color: rgba(255, 215, 120, 0.45);
+            transform: translateY(-4px);
+            box-shadow: 0 24px 60px -10px rgba(0, 0, 0, 0.7), 0 0 32px -6px rgba(255, 209, 102, 0.18);
+        }
+
+        .landing-nav {
+            background: rgba(8, 13, 35, 0.82);
+            backdrop-filter: blur(20px) saturate(180%);
+            -webkit-backdrop-filter: blur(20px) saturate(180%);
+            border-bottom: 1px solid rgba(255, 215, 120, 0.15);
+            padding: 14px 0;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .landing-nav-link {
+            color: #dbe4fc;
+            text-decoration: none;
+            font-weight: 500;
+            font-size: 0.94rem;
+            padding: 6px 12px;
+            border-radius: 10px;
+            transition: var(--transition-smooth);
+        }
+
+        .landing-nav-link:hover {
+            color: var(--star-gold);
+            background: rgba(255, 209, 102, 0.08);
+        }
+
+        .hero-section {
+            padding: 4.5rem 0 3.5rem;
+        }
+
+        .hero-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(255, 209, 102, 0.14);
+            border: 1px solid rgba(255, 209, 102, 0.35);
+            color: var(--star-gold);
+            padding: 6px 16px;
+            border-radius: 999px;
+            font-size: 0.84rem;
+            font-weight: 600;
+            letter-spacing: 0.02em;
+        }
+
+        .hero-title {
+            font-size: clamp(2.25rem, 4.4vw, 3.5rem);
+            font-weight: 800;
+            line-height: 1.12;
+            letter-spacing: -0.025em;
+            color: #ffffff;
+        }
+
+        .hero-lead {
+            font-size: 1.08rem;
+            line-height: 1.7;
+            color: #dce6ff;
+            max-width: 560px;
+        }
+
+        .trust-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.88rem;
+            color: #d1dcfa;
+            background: rgba(12, 19, 48, 0.72);
+            border: 1px solid rgba(162, 176, 215, 0.2);
+            padding: 7px 14px;
+            border-radius: 999px;
+        }
+
+        /* Dashboard Preview Card */
+        .preview-metric-box {
+            background: rgba(18, 28, 68, 0.65);
+            border: 1px solid rgba(162, 176, 215, 0.18);
+            border-radius: 16px;
+            padding: 14px 16px;
+        }
+
+        .mini-chart-wrap {
+            position: relative;
+            height: 132px;
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 18px 8px 4px;
+            background: rgba(6, 10, 28, 0.55);
+            border-radius: 16px;
+            border: 1px solid rgba(162, 176, 215, 0.14);
+        }
+
+        .mini-goal-line {
+            position: absolute;
+            left: 10px;
+            right: 10px;
+            bottom: 76%;
+            border-top: 1.5px dashed rgba(255, 209, 102, 0.65);
+            pointer-events: none;
+        }
+
+        .mini-goal-label {
+            position: absolute;
+            right: 10px;
+            top: 6px;
+            font-size: 0.72rem;
+            color: var(--star-gold);
+            font-weight: 600;
+        }
+
+        .mini-bar-col {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+            height: 100%;
+            justify-content: flex-end;
+        }
+
+        .mini-bar {
+            width: 100%;
+            max-width: 30px;
+            border-radius: 8px 8px 4px 4px;
+            transition: transform 0.3s ease;
+        }
+
+        .mini-bar.met {
+            background: linear-gradient(180deg, #ffd166 0%, #ffaa00 100%);
+            box-shadow: 0 0 14px rgba(255, 209, 102, 0.35);
+        }
+
+        .mini-bar.below {
+            background: linear-gradient(180deg, #70d6ff 0%, #2c73d2 100%);
+            box-shadow: 0 0 12px rgba(112, 214, 255, 0.25);
+        }
+
+        .mini-bar.gap {
+            height: 8px !important;
+            background: transparent;
+            border: 1px dashed rgba(184, 199, 234, 0.4);
+            border-radius: 6px;
+        }
+
+        .mini-day-label {
+            font-size: 0.74rem;
+            color: #c5d3f2;
+            font-weight: 500;
+        }
+
+        .section-spacer {
+            padding: 3.75rem 0;
+        }
+
+        .section-eyebrow {
+            font-size: 0.8rem;
+            font-weight: 700;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            color: var(--star-gold);
+            margin-bottom: 0.5rem;
+        }
+
+        .section-heading {
+            font-size: clamp(1.65rem, 3vw, 2.35rem);
+            font-weight: 700;
+            color: #ffffff;
+            margin-bottom: 0.75rem;
+        }
+
+        .section-subtext {
+            color: #d1dcfa;
+            font-size: 1rem;
+            max-width: 640px;
+            line-height: 1.65;
+        }
+
+        .feature-icon-box {
+            width: 48px;
+            height: 48px;
+            border-radius: 14px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.35rem;
+            margin-bottom: 1rem;
+        }
+
+        .icon-gold {
+            background: rgba(255, 209, 102, 0.16);
+            color: var(--star-gold);
+            border: 1px solid rgba(255, 209, 102, 0.32);
+        }
+
+        .icon-cyan {
+            background: rgba(112, 214, 255, 0.16);
+            color: var(--star-cyan);
+            border: 1px solid rgba(112, 214, 255, 0.32);
+        }
+
+        .icon-green {
+            background: rgba(74, 222, 128, 0.16);
+            color: #4ade80;
+            border: 1px solid rgba(74, 222, 128, 0.32);
+        }
+
+        .step-number {
+            font-family: 'Outfit', sans-serif;
+            font-size: 2rem;
+            font-weight: 800;
+            line-height: 1;
+            color: var(--star-gold);
+            opacity: 0.9;
+        }
+
+        .feature-body {
+            color: #d6e0fa;
+            font-size: 0.94rem;
+            line-height: 1.65;
+            margin-bottom: 0;
+        }
+
+        .tag-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 4px 11px;
+            border-radius: 999px;
+            font-size: 0.78rem;
+            font-weight: 600;
+            background: rgba(112, 214, 255, 0.14);
+            color: #9ce4ff;
+            border: 1px solid rgba(112, 214, 255, 0.3);
+        }
+
+        .landing-footer {
+            background: rgba(6, 10, 26, 0.85);
+            backdrop-filter: blur(18px);
+            border-top: 1px solid rgba(255, 215, 120, 0.14);
+            padding: 2rem 0;
+            margin-top: auto;
+        }
+
+        @media (max-width: 767.98px) {
+            .hero-section {
+                padding: 2.75rem 0 2.5rem;
+            }
+            .section-spacer {
+                padding: 2.5rem 0;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- 3D Three.js Starry Night Dynamic Background -->
+    <div id="starry-canvas-container" aria-hidden="true"></div>
+    <div class="cosmic-vignette" aria-hidden="true"></div>
+
+    <div class="app-content-wrapper">
+        <!-- Sticky Glass Navigation Bar -->
+        <header class="landing-nav">
+            <div class="container d-flex align-items-center justify-content-between gap-3">
+                <a class="d-flex align-items-center text-decoration-none" href="{% url 'landing' %}">
+                    <i class="bi bi-moon-stars-fill brand-moon-icon me-2 fs-4" style="color: var(--star-gold);"></i>
+                    <span class="fs-4 fw-bold text-white" style="font-family: 'Outfit', sans-serif;">Snoozr</span>
+                    <span class="badge ms-2 d-none d-sm-inline-block" style="background: rgba(255, 209, 102, 0.15); color: var(--star-gold); border: 1px solid rgba(255, 209, 102, 0.3); font-size: 0.7rem;">STARLIGHT EDITION</span>
+                </a>
+
+                <nav class="d-none d-lg-flex align-items-center gap-2" aria-label="Primary navigation">
+                    <a href="#features" class="landing-nav-link">Features</a>
+                    <a href="#how-it-works" class="landing-nav-link">How It Works</a>
+                    <a href="#why-students" class="landing-nav-link">Built for Students</a>
+                </nav>
+
+                <div class="d-flex align-items-center gap-2">
+                    <button id="night-audio-toggle" class="ambient-sound-pill" onclick="window.toggleNightAmbience()" title="Toggle Starry Night Ambience" aria-label="Toggle night ambience audio">
+                        <i id="night-audio-icon" class="bi bi-volume-mute-fill"></i>
+                        <span class="d-none d-md-inline">Night Ambience</span>
+                    </button>
+
+                    {% if user.is_authenticated %}
+                        <a href="{% url 'accounts:dashboard' %}" class="btn btn-starry btn-sm px-3 py-2">
+                            <i class="bi bi-speedometer2"></i>
+                            <span>Dashboard</span>
+                        </a>
+                    {% else %}
+                        <a href="{% url 'accounts:login' %}" class="btn btn-starry-outline btn-sm px-3 py-2">
+                            Sign In
+                        </a>
+                        <a href="{% url 'accounts:register' %}" class="btn btn-starry btn-sm px-3 py-2 d-none d-sm-inline-flex">
+                            Get Started
+                        </a>
+                    {% endif %}
+                </div>
+            </div>
+        </header>
+
+        <main>
+            <!-- Hero Section -->
+            <section class="hero-section">
+                <div class="container">
+                    <div class="row align-items-center g-4 g-lg-5">
+                        <div class="col-lg-6 hero-animate">
+                            <div class="hero-pill mb-3">
+                                <i class="bi bi-stars"></i>
+                                <span>Built for College Students with Irregular Schedules</span>
+                            </div>
+
+                            <h1 class="hero-title mb-3">
+                                Track Every Late Night.<br>
+                                <span class="text-gold-gradient">Reclaim Restful Sleep.</span>
+                            </h1>
+
+                            <p class="hero-lead mb-4">
+                                Replace messy spreadsheets and pricey wearables with a calm, database-backed sleep sanctuary. Log your bedtime and wake time in seconds, tag exam weeks or project sprints, and see clear trends toward your personal sleep goal.
+                            </p>
+
+                            <div class="d-flex flex-wrap align-items-center gap-3 mb-4">
+                                {% if user.is_authenticated %}
+                                    <a href="{% url 'accounts:dashboard' %}" class="btn btn-starry px-4 py-3">
+                                        <i class="bi bi-speedometer2"></i>
+                                        <span>Open My Dashboard</span>
+                                    </a>
+                                    <a href="{% url 'sleep_tracking:log_create' %}" class="btn btn-starry-outline px-4 py-3">
+                                        <i class="bi bi-plus-circle-fill"></i>
+                                        <span>Log Sleep Now</span>
+                                    </a>
+                                {% else %}
+                                    <a href="{% url 'accounts:register' %}" class="btn btn-starry px-4 py-3">
+                                        <i class="bi bi-moon-stars-fill"></i>
+                                        <span>Start Tracking Free</span>
+                                    </a>
+                                    <a href="{% url 'accounts:login' %}" class="btn btn-starry-outline px-4 py-3">
+                                        <i class="bi bi-box-arrow-in-right"></i>
+                                        <span>Sign In</span>
+                                    </a>
+                                {% endif %}
+                            </div>
+
+                            <div class="d-flex flex-wrap gap-2">
+                                <span class="trust-item"><i class="bi bi-check-circle-fill text-warning"></i> No wearables needed</span>
+                                <span class="trust-item"><i class="bi bi-shield-lock-fill text-info"></i> Private per-student data</span>
+                                <span class="trust-item"><i class="bi bi-globe2 text-success"></i> Timezone-aware logs</span>
+                            </div>
+                        </div>
+
+                        <!-- Live Dashboard Preview Card -->
+                        <div class="col-lg-6 hero-animate">
+                            <div class="landing-card p-4">
+                                <div class="d-flex align-items-center justify-content-between mb-3">
+                                    <div>
+                                        <div class="small fw-semibold text-uppercase" style="color: var(--star-gold); letter-spacing: 0.06em;">Dashboard Preview</div>
+                                        <h2 class="h5 fw-bold text-white mb-0">Your Weekly Sleep Sanctuary</h2>
+                                    </div>
+                                    <span class="badge rounded-pill px-3 py-2" style="background: rgba(74, 222, 128, 0.16); color: #4ade80; border: 1px solid rgba(74, 222, 128, 0.35);">
+                                        <i class="bi bi-star-fill me-1"></i> Goal Met
+                                    </span>
+                                </div>
+
+                                <div class="row g-3 mb-3">
+                                    <div class="col-6">
+                                        <div class="preview-metric-box">
+                                            <div class="small" style="color: #c5d3f2;">Last Night</div>
+                                            <div class="fs-3 fw-bold text-white" style="font-family: 'Outfit', sans-serif;">8h 15m</div>
+                                            <div class="small" style="color: #4ade80;">11:00 PM &rarr; 7:15 AM</div>
+                                        </div>
+                                    </div>
+                                    <div class="col-6">
+                                        <div class="preview-metric-box">
+                                            <div class="small" style="color: #c5d3f2;">7-Day Average</div>
+                                            <div class="fs-3 fw-bold text-gold-gradient" style="font-family: 'Outfit', sans-serif;">7h 42m</div>
+                                            <div class="small" style="color: #9ce4ff;">5 of 6 logged nights met</div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Mini 7-Day Visual Bar Chart -->
+                                <div class="mini-chart-wrap mb-3" aria-label="Sample 7-day sleep chart showing goal line and gap day">
+                                    <div class="mini-goal-line"></div>
+                                    <span class="mini-goal-label">Target: 8.0h</span>
+                                    <div class="mini-bar-col">
+                                        <div class="mini-bar met" style="height: 80%;" title="Mon: 8.0h"></div>
+                                        <span class="mini-day-label">Mon</span>
+                                    </div>
+                                    <div class="mini-bar-col">
+                                        <div class="mini-bar below" style="height: 60%;" title="Tue: 6.2h (Exam Week)"></div>
+                                        <span class="mini-day-label">Tue</span>
+                                    </div>
+                                    <div class="mini-bar-col">
+                                        <div class="mini-bar met" style="height: 86%;" title="Wed: 8.5h"></div>
+                                        <span class="mini-day-label">Wed</span>
+                                    </div>
+                                    <div class="mini-bar-col">
+                                        <div class="mini-bar gap" title="Thu: Unlogged gap"></div>
+                                        <span class="mini-day-label">Thu</span>
+                                    </div>
+                                    <div class="mini-bar-col">
+                                        <div class="mini-bar below" style="height: 55%;" title="Fri: 5.8h (Group Project)"></div>
+                                        <span class="mini-day-label">Fri</span>
+                                    </div>
+                                    <div class="mini-bar-col">
+                                        <div class="mini-bar met" style="height: 82%;" title="Sat: 8.2h"></div>
+                                        <span class="mini-day-label">Sat</span>
+                                    </div>
+                                    <div class="mini-bar-col">
+                                        <div class="mini-bar met" style="height: 84%;" title="Sun: 8.3h"></div>
+                                        <span class="mini-day-label">Sun</span>
+                                    </div>
+                                </div>
+
+                                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+                                    <div class="d-flex flex-wrap gap-2">
+                                        <span class="tag-chip"><i class="bi bi-tag-fill"></i> Exam Week</span>
+                                        <span class="tag-chip"><i class="bi bi-tag-fill"></i> Workout</span>
+                                        <span class="tag-chip"><i class="bi bi-tag-fill"></i> Chamomile Tea</span>
+                                    </div>
+                                    <span class="small" style="color: #b8c7ea;">Missing days shown as honest gaps</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Core Features Grid -->
+            <section id="features" class="section-spacer">
+                <div class="container">
+                    <div class="text-center mx-auto mb-5">
+                        <div class="section-eyebrow">Everything You Need</div>
+                        <h2 class="section-heading">Designed Around Real Student Sleep Habits</h2>
+                        <p class="section-subtext mx-auto">
+                            Every feature focuses on fast daily entry, strict data integrity, and clear insights &mdash; without clutter or paywalls.
+                        </p>
+                    </div>
+
+                    <div class="row g-4">
+                        <div class="col-md-6 col-lg-4">
+                            <div class="landing-card p-4 h-100 feature-animate">
+                                <div class="feature-icon-box icon-gold">
+                                    <i class="bi bi-clock-fill"></i>
+                                </div>
+                                <h3 class="h5 fw-bold text-white mb-2">Automatic Sleep Logging</h3>
+                                <p class="feature-body">
+                                    Enter your bedtime and wake time &mdash; Snoozr computes exact duration automatically, blocks overlapping or future timestamps, and lets you add a short note for context.
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="col-md-6 col-lg-4">
+                            <div class="landing-card p-4 h-100 feature-animate">
+                                <div class="feature-icon-box icon-cyan">
+                                    <i class="bi bi-graph-up-arrow"></i>
+                                </div>
+                                <h3 class="h5 fw-bold text-white mb-2">7 to 30-Day Trend Charts</h3>
+                                <p class="feature-body">
+                                    Track nightly hours with interactive Chart.js graphs. Days without an entry appear as honest gaps instead of distorting your averages with zeros.
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="col-md-6 col-lg-4">
+                            <div class="landing-card p-4 h-100 feature-animate">
+                                <div class="feature-icon-box icon-green">
+                                    <i class="bi bi-bullseye"></i>
+                                </div>
+                                <h3 class="h5 fw-bold text-white mb-2">Versioned Sleep Goals</h3>
+                                <p class="feature-body">
+                                    Set a target between 4.0 and 12.0 hours in 0.5-hour steps with effective dates. Past nights are always evaluated against the goal active on that date.
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="col-md-6 col-lg-4">
+                            <div class="landing-card p-4 h-100 feature-animate">
+                                <div class="feature-icon-box icon-gold">
+                                    <i class="bi bi-tags-fill"></i>
+                                </div>
+                                <h3 class="h5 fw-bold text-white mb-2">Personal Context Tags</h3>
+                                <p class="feature-body">
+                                    Create, rename, and delete custom tags like <em>Exam Week</em>, <em>Late Gaming</em>, or <em>Workout</em>, and attach up to 5 tags per sleep log without losing entries when deleting a tag.
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="col-md-6 col-lg-4">
+                            <div class="landing-card p-4 h-100 feature-animate">
+                                <div class="feature-icon-box icon-cyan">
+                                    <i class="bi bi-calendar3"></i>
+                                </div>
+                                <h3 class="h5 fw-bold text-white mb-2">History, Calendar &amp; Multi-Filter</h3>
+                                <p class="feature-body">
+                                    Browse past nights in a paginated list or monthly calendar view. Search notes and tags or combine date range, duration, goal status, and tag filters.
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="col-md-6 col-lg-4">
+                            <div class="landing-card p-4 h-100 feature-animate">
+                                <div class="feature-icon-box icon-green">
+                                    <i class="bi bi-bar-chart-line-fill"></i>
+                                </div>
+                                <h3 class="h5 fw-bold text-white mb-2">7 to 90-Day Summary Reports</h3>
+                                <p class="feature-body">
+                                    Review any 7-to-90-day window to see total nights logged, average, shortest, and longest sleep, goal-met percentage, and average sleep duration per tag.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- How It Works -->
+            <section id="how-it-works" class="section-spacer">
+                <div class="container">
+                    <div class="text-center mx-auto mb-5">
+                        <div class="section-eyebrow">Simple 3-Step Routine</div>
+                        <h2 class="section-heading">From Sign-Up to Clear Insights in Under a Minute</h2>
+                    </div>
+
+                    <div class="row g-4">
+                        <div class="col-md-4">
+                            <div class="landing-card p-4 h-100">
+                                <div class="step-number mb-3">01</div>
+                                <h3 class="h5 fw-bold text-white mb-2">Create Your Free Account</h3>
+                                <p class="feature-body">
+                                    Sign up with your username and email. Snoozr automatically creates your profile, configures your timezone, and sets a default 8.0-hour sleep goal.
+                                </p>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="landing-card p-4 h-100">
+                                <div class="step-number mb-3">02</div>
+                                <h3 class="h5 fw-bold text-white mb-2">Log Each Night &amp; Tag Context</h3>
+                                <p class="feature-body">
+                                    Record when you went to bed and woke up, add a quick note, and select personal tags so you remember why a night was short or restorative.
+                                </p>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="landing-card p-4 h-100">
+                                <div class="step-number mb-3">03</div>
+                                <h3 class="h5 fw-bold text-white mb-2">Review Trends &amp; Improve</h3>
+                                <p class="feature-body">
+                                    Check your 7-day rolling average on the dashboard and run custom 7-to-90-day summary reports to see which habits help you hit your target.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Built for Students / Calm & Private Strip -->
+            <section id="why-students" class="section-spacer pt-2">
+                <div class="container">
+                    <div class="landing-card p-4 p-md-5">
+                        <div class="row align-items-center g-4">
+                            <div class="col-lg-5">
+                                <div class="section-eyebrow">Calm, Private &amp; Accessible</div>
+                                <h2 class="section-heading mb-3">Made for Late-Night Check-Ins</h2>
+                                <p class="feature-body">
+                                    Snoozr pairs a low-glare Starry Night interface with an optional nocturnal pink/white noise ambience so logging your rest feels calm instead of blinding.
+                                </p>
+                            </div>
+                            <div class="col-lg-7">
+                                <div class="row g-3">
+                                    <div class="col-sm-6">
+                                        <div class="preview-metric-box h-100">
+                                            <div class="fw-bold text-white mb-1"><i class="bi bi-lock-fill text-warning me-2"></i>Strict Data Isolation</div>
+                                            <p class="small mb-0" style="color: #d1dcfa;">Every log, tag, and goal is scoped strictly to your account with salted password hashing and HTTPS sessions.</p>
+                                        </div>
+                                    </div>
+                                    <div class="col-sm-6">
+                                        <div class="preview-metric-box h-100">
+                                            <div class="fw-bold text-white mb-1"><i class="bi bi-clock-history text-info me-2"></i>Timezone-Aware Dates</div>
+                                            <p class="small mb-0" style="color: #d1dcfa;">Customize your timezone anytime in Profile Settings so sleep dates and dashboards always match your local clock.</p>
+                                        </div>
+                                    </div>
+                                    <div class="col-sm-6">
+                                        <div class="preview-metric-box h-100">
+                                            <div class="fw-bold text-white mb-1"><i class="bi bi-volume-up-fill text-success me-2"></i>Optional Night Ambience</div>
+                                            <p class="small mb-0" style="color: #d1dcfa;">Toggle soothing Web Audio nocturnal soundscape right from the top navigation bar while reviewing your logs.</p>
+                                        </div>
+                                    </div>
+                                    <div class="col-sm-6">
+                                        <div class="preview-metric-box h-100">
+                                            <div class="fw-bold text-white mb-1"><i class="bi bi-phone-fill text-warning me-2"></i>Desktop &amp; Mobile Web</div>
+                                            <p class="small mb-0" style="color: #d1dcfa;">Responsive layout works smoothly in any modern browser &mdash; no app store download or subscription required.</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Final CTA -->
+            <section class="section-spacer pt-2 pb-5">
+                <div class="container">
+                    <div class="landing-card p-4 p-md-5 text-center">
+                        <div class="hero-pill mb-3">
+                            <i class="bi bi-moon-stars-fill"></i>
+                            <span>Free Forever for Students</span>
+                        </div>
+                        <h2 class="section-heading mb-3">Ready to Build a Better Sleep Rhythm This Semester?</h2>
+                        <p class="section-subtext mx-auto mb-4">
+                            Create your account in seconds and log your first night under the stars.
+                        </p>
+                        <div class="d-flex flex-wrap justify-content-center gap-3">
+                            {% if user.is_authenticated %}
+                                <a href="{% url 'accounts:dashboard' %}" class="btn btn-starry px-4 py-3">
+                                    <i class="bi bi-speedometer2"></i>
+                                    <span>Return to Dashboard</span>
+                                </a>
+                            {% else %}
+                                <a href="{% url 'accounts:register' %}" class="btn btn-starry px-4 py-3">
+                                    <i class="bi bi-stars"></i>
+                                    <span>Create Free Account</span>
+                                </a>
+                                <a href="{% url 'accounts:login' %}" class="btn btn-starry-outline px-4 py-3">
+                                    <i class="bi bi-box-arrow-in-right"></i>
+                                    <span>Sign In to Existing Account</span>
+                                </a>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- Footer -->
+        <footer class="landing-footer">
+            <div class="container d-flex flex-column flex-md-row align-items-center justify-content-between gap-3">
+                <div class="d-flex align-items-center gap-2">
+                    <i class="bi bi-moon-stars-fill" style="color: var(--star-gold);"></i>
+                    <span class="fw-bold text-white" style="font-family: 'Outfit', sans-serif;">Snoozr</span>
+                    <span class="small" style="color: #b8c7ea;">&bull; Sleep Logging &amp; Tracking System (CSIT327)</span>
+                </div>
+                <div class="d-flex align-items-center gap-3 small">
+                    <a href="#features" class="text-decoration-none" style="color: #d1dcfa;">Features</a>
+                    <a href="#how-it-works" class="text-decoration-none" style="color: #d1dcfa;">How It Works</a>
+                    {% if user.is_authenticated %}
+                        <a href="{% url 'accounts:dashboard' %}" class="text-decoration-none fw-semibold" style="color: var(--star-gold);">Dashboard</a>
+                    {% else %}
+                        <a href="{% url 'accounts:login' %}" class="text-decoration-none fw-semibold" style="color: var(--star-gold);">Sign In</a>
+                        <a href="{% url 'accounts:register' %}" class="text-decoration-none fw-semibold" style="color: var(--star-cyan);">Register</a>
+                    {% endif %}
+                </div>
+            </div>
+        </footer>
+    </div>
+
+    <!-- Three.js CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <!-- GSAP CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <!-- Bootstrap 5 JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- Starry Night 3D Background & Ambient Audio Script -->
+    <script src="{% static 'js/starry-night-3d.js' %}"></script>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            if (typeof gsap !== 'undefined') {
+                gsap.from('.hero-animate', {
+                    opacity: 0,
+                    y: 22,
+                    duration: 0.85,
+                    stagger: 0.14,
+                    ease: 'power3.out'
+                });
+            }
+        });
+    </script>
+</body>
+</html>
