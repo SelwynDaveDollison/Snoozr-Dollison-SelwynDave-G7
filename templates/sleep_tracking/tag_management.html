@@ -79,12 +79,21 @@
                             {{ tag.created_at|date:"M d, Y" }}
                         </td>
                         <td class="py-3 px-4 text-end">
-                            <form method="POST" action="{% url 'sleep_tracking:tag_delete' tag.pk %}" class="d-inline" onsubmit="return confirm('Delete tag &quot;{{ tag.name }}&quot;? It will be removed from associated entries, but your entries will be kept.');">
-                                {% csrf_token %}
-                                <button type="submit" class="btn btn-sm btn-starry-outline text-danger py-1 px-3">
-                                    <i class="bi bi-trash-fill me-1"></i> Delete
-                                </button>
-                            </form>
+                            <div class="d-inline-flex align-items-center justify-content-end gap-2 flex-wrap">
+                                <form method="POST" action="{% url 'sleep_tracking:tag_rename' tag.pk %}" class="d-inline-flex align-items-center gap-1">
+                                    {% csrf_token %}
+                                    <input type="text" name="name" value="{{ tag.name }}" maxlength="30" required aria-label="Rename tag {{ tag.name }}" class="form-control form-control-sm starry-input py-1 px-2" style="width: 150px;">
+                                    <button type="submit" class="btn btn-sm btn-starry-outline text-warning py-1 px-2" title="Rename tag">
+                                        <i class="bi bi-pencil-fill me-1"></i> Rename
+                                    </button>
+                                </form>
+                                <form method="POST" action="{% url 'sleep_tracking:tag_delete' tag.pk %}" class="d-inline" onsubmit="return confirm('Delete tag &quot;{{ tag.name }}&quot;? It will be removed from associated entries, but your entries will be kept.');">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-sm btn-starry-outline text-danger py-1 px-3">
+                                        <i class="bi bi-trash-fill me-1"></i> Delete
+                                    </button>
+                                </form>
+                            </div>
                         </td>
                     </tr>
                     {% empty %}
