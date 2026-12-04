@@ -51,7 +51,7 @@ College students rarely sleep on a fixed schedule. Exams, group projects, part-t
 
 ## 📋 3. Feature List
 
-All features are used by a registered student user unless noted. A visitor who is not logged in can only reach Register and Login.
+All features are used by a registered student user unless noted. A visitor who is not logged in can view the public Landing Page (`/`), Register, and Login; all protected application routes redirect to Login.
 
 | ID | Feature | Description | Used By |
 |---|---|---|---|
@@ -80,7 +80,7 @@ Each rule is written as a testable statement, indicating where enforcement occur
 | **BR-01** | A username must be unique (case-insensitive) and 3 to 30 characters long. | `users.username` UNIQUE + CHECK; form validation |
 | **BR-02** | An email address must be unique and in valid email format; only one account may exist per email. | `users.email` UNIQUE; form validation |
 | **BR-03** | A password must be at least 8 characters long and is stored only as a salted hash, never as plain text. | Form validation; Django password hasher; `users.password_hash` |
-| **BR-04** | A user who is not logged in can access only the Register and Login pages; all other requests redirect to Login. | Application (login-required views) |
+| **BR-04** | A user who is not logged in can access only the public Landing Page (`/`), Register, and Login pages; all protected application requests redirect to Login. | Application (login-required views) |
 | **BR-05** | A user can view, create, edit, and delete only their own profile, goals, tags, and sleep entries. | Application (queries filtered by `user_id`); FK `user_id` on every table |
 | **BR-06** | A login session stays active for up to 14 days after login unless the user logs out; Logout ends the session immediately. | Application (Django session settings) |
 | **BR-07** | The wake time of an entry must be later than its bedtime. | `sleep_log` CHECK (`wake_time > bedtime`) |
@@ -305,7 +305,7 @@ The data model consists of **six relational entities**:
 
 ## 🧪 8. Testing Suite
 
-Run the full automated Django test suite (**48 tests** covering all 13 features, 26 business rules, and PD3 security/validation hardening):
+Run the full automated Django test suite (**50 tests** covering all 13 features, landing page, 26 business rules, and PD3 security/validation hardening):
 ```bash
 python manage.py test
 ```
@@ -351,6 +351,7 @@ Snoozr/
 │   └── js/
 │       └── starry-night-3d.js # Three.js canvas & night sky simulation
 ├── templates/
+│   ├── landing.html          # Public Starry Night landing page (/) with dashboard preview & CTAs
 │   ├── base.html             # Master layout with celestial canvas, top navbar, & Chart.js
 │   ├── accounts/
 │   │   ├── login.html        # Login view supporting username or email with password visibility toggle
