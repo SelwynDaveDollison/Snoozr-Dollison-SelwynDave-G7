@@ -49,9 +49,13 @@ def login_view(request):
         return redirect('accounts:dashboard')
 
     if request.method == 'POST':
-        username = request.POST.get('username')
+        identifier = (request.POST.get('username') or '').strip()
         password = request.POST.get('password')
-        user = authenticate(request, username=username, password=password)
+        user = authenticate(request, username=identifier, password=password)
+        if user is None and identifier and '@' in identifier:
+            matched_user = CustomUser.objects.filter(email__iexact=identifier).first()
+            if matched_user is not None:
+                user = authenticate(request, username=matched_user.username, password=password)
 
         if user is not None:
             login(request, user)

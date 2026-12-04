@@ -1,5 +1,6 @@
 from django.test import TestCase, Client
 from django.urls import reverse
+from django.utils import timezone
 from .models import CustomUser
 
 
@@ -102,3 +103,21 @@ class AccountFeatureViewTests(TestCase):
         response = self.client.get(reverse('accounts:profile'))
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'starry_member')
+
+    def test_login_with_email_succeeds(self):
+        """F-02: Users can authenticate by email address (case-insensitive) as well as username."""
+        response = self.client.post(reverse('accounts:login'), {
+            'username': 'MEMBER@STARRY.COM',
+            'password': 'password123'
+        }, follow=True)
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Member Sanctuary')
+
+    def test_user_timezone_middleware_activates_profile_timezone(self):
+        """F-08: Authenticated requests activate the user's configured profile timezone."""
+        self.member.profile.timezone = 'America/New_York'
+        self.member.profile.save()
+        self.client.login(username='starry_member', password='password123')
+        response = self.client.get(reverse('accounts:profile'))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(timezone.get_current_timezone_name(), 'America/New_York')

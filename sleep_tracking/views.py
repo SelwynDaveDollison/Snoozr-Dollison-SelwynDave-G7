@@ -260,6 +260,25 @@ def tag_management_view(request):
 @login_required
 @member_required
 @require_POST
+def tag_rename_view(request, pk):
+    """
+    F-12 & BR-20: Rename a personal tag while enforcing 1-30 char length
+    and per-user case-insensitive uniqueness.
+    """
+    tag = get_object_or_404(Tag, pk=pk, user=request.user)
+    old_name = tag.name
+    form = TagForm(request.POST, instance=tag, user=request.user)
+    if form.is_valid():
+        updated_tag = form.save()
+        messages.success(request, f'Tag "{old_name}" renamed to "{updated_tag.name}".')
+    else:
+        messages.error(request, form.errors.get('name', ['Error renaming tag'])[0])
+    return redirect('sleep_tracking:tags')
+
+
+@login_required
+@member_required
+@require_POST
 def tag_delete_view(request, pk):
     """
     F-12 & BR-23: Deleting a tag removes it from all entries but keeps the entries.
