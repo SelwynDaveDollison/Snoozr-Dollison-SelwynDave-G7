@@ -61,12 +61,12 @@ class SleepLogForm(forms.ModelForm):
             # BR-22: A user can attach only their own tags to their own entries
             self.fields['tags'].queryset = Tag.objects.filter(user=self.user).order_by('name')
 
-        # Format datetime initial values for HTML5 datetime-local inputs
+        # Format datetime initial values in the active (user) timezone for HTML5 datetime-local inputs
         if self.instance and self.instance.pk:
             if self.instance.bedtime:
-                self.initial['bedtime'] = self.instance.bedtime.strftime('%Y-%m-%dT%H:%M')
+                self.initial['bedtime'] = timezone.localtime(self.instance.bedtime).strftime('%Y-%m-%dT%H:%M')
             if self.instance.wake_time:
-                self.initial['wake_time'] = self.instance.wake_time.strftime('%Y-%m-%dT%H:%M')
+                self.initial['wake_time'] = timezone.localtime(self.instance.wake_time).strftime('%Y-%m-%dT%H:%M')
             self.initial['tags'] = self.instance.tags.all()
 
     def clean_tags(self):

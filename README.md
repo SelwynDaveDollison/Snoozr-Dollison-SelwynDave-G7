@@ -303,7 +303,7 @@ The data model consists of **six relational entities**:
 
 ## 🧪 8. Testing Suite
 
-Run the full automated Django test suite (**43 tests** covering all 13 features, 26 business rules, and PD3 security/validation hardening):
+Run the full automated Django test suite (**48 tests** covering all 13 features, 26 business rules, and PD3 security/validation hardening):
 ```bash
 python manage.py test
 ```
@@ -351,7 +351,7 @@ Snoozr/
 ├── templates/
 │   ├── base.html             # Master layout with celestial canvas, top navbar, & Chart.js
 │   ├── accounts/
-│   │   ├── login.html        # Login view with demo credentials autofill
+│   │   ├── login.html        # Login view supporting username or email with password visibility toggle
 │   │   ├── register.html     # Registration with validation indicators & auto 8h goal creation
 │   │   ├── member_dashboard.html # Core dashboard (F-06), 7-day average, goal tracker, Chart.js trend
 │   │   ├── admin_dashboard.html  # Administrative observatory
@@ -408,5 +408,3 @@ This repository follows the strict branching model required for **Project Develo
   2. `feature/dashboard-goals`: Dashboard analytics, Chart.js weekly/monthly trend charts, goal tracker, and timezone settings (PR #2 &rarr; `develop`).
   3. `feature/search-tags-report`: Multi-criteria search/filter, tag management cascade, summary reporting, documentation, and test verification (PR #3 &rarr; `develop`).
 * **Release Workflow:** Once all feature branches are merged into `develop`, a final Pull Request merges `develop` into `main`. No merged feature branches are deleted.
-
-```

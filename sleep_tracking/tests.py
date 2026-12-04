@@ -529,3 +529,47 @@ class SleepTrackingHardeningTests(TestCase):
         self.assertEqual(res.status_code, 404)
         self.assertContains(res, '404', status_code=404)
         self.assertContains(res, 'Page Not Found', status_code=404)
+
+    def test_f12_tag_rename_and_uniqueness(self):
+        """F-12 & BR-20: User can rename a personal tag; duplicate case-insensitive names are rejected."""
+        self.client.login(username='hardening_member1', password='Password123!')
+        Tag.objects.create(user=self.member1, name='Workout')
+        res = self.client.post(reverse('sleep_tracking:tag_rename', args=[self.tag1.pk]), {
+            'name': 'Finals Week'
+        })
+        self.assertEqual(res.status_code, 302)
+        self.tag1.refresh_from_db()
+        self.assertEqual(self.tag1.name, 'Finals Week')
+
+        # Duplicate rename (case-insensitive) should be rejected
+        res_dup = self.client.post(reverse('sleep_tracking:tag_rename', args=[self.tag1.pk]), {
+            'name': 'workout'
+        })
+        self.assertEqual(res_dup.status_code, 302)
+        self.tag1.refresh_from_db()
+        self.assertEqual(self.tag1.name, 'Finals Week')
+
+    def test_tag_rename_idor_and_post_only(self):
+        """BR-05 & BR-22: Tag rename requires POST and blocks renaming another user's tag."""
+        self.client.login(username='hardening_member1', password='Password123!')
+        res_get = self.client.get(reverse('sleep_tracking:tag_rename', args=[self.tag1.pk]))
+        self.assertEqual(res_get.status_code, 405)
+
+        self.client.login(username='hardening_member2', password='Password123!')
+        res_idor = self.client.post(reverse('sleep_tracking:tag_rename', args=[self.tag1.pk]), {
+            'name': 'Hijacked'
+        })
+        self.assertEqual(res_idor.status_code, 404)
+        self.tag1.refresh_from_db()
+        self.assertEqual(self.tag1.name, 'Member1Tag')
+
+    def test_edit_form_formats_datetime_in_user_timezone(self):
+        """F-08: SleepLog edit form displays bedtime/wake_time in the user's configured timezone."""
+        import zoneinfo
+        self.member1.profile.timezone = 'Asia/Tokyo'
+        self.member1.profile.save()
+        self.client.login(username='hardening_member1', password='Password123!')
+        res = self.client.get(reverse('sleep_tracking:log_update', args=[self.log1.pk]))
+        self.assertEqual(res.status_code, 200)
+        expected_bed = self.log1.bedtime.astimezone(zoneinfo.ZoneInfo('Asia/Tokyo')).strftime('%Y-%m-%dT%H:%M')
+        self.assertContains(res, expected_bed)
