@@ -60,6 +60,14 @@
     <div id="starry-canvas-container"></div>
     <div class="cosmic-vignette"></div>
 
+    <!-- Back to Landing Page Link -->
+    <div style="position: absolute; top: 24px; left: 28px; z-index: 10;">
+        <a href="{% url 'landing' %}" class="ambient-sound-pill text-decoration-none" title="Back to Snoozr Home">
+            <i class="bi bi-arrow-left"></i>
+            <span>Home</span>
+        </a>
+    </div>
+
     <!-- Ambient Soundscape Control -->
     <div class="ambient-control-bar">
         <button id="night-audio-toggle" class="ambient-sound-pill" onclick="window.toggleNightAmbience()" title="Toggle Starry Night Ambience">
