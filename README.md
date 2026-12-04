@@ -3,8 +3,10 @@
 > **Course:** CSIT327 &ndash; Information Management 2, Section G7  
 > **Prepared by:** Selwyn Dave Dollison  
 > **Instructor:** Frederick Revilleza Jr.  
-> **Document Date / Version:** October 7, 2026 &bull; Version 1.0  
-> **Repository:** [Snoozr-Dollison-SelwynDave-G7](https://github.com/SelwynDaveDollison/Snoozr-Dollison-SelwynDave-G7.git)
+> **Document Date / Version:** December 4, 2026 &bull; Version 2.0 (Final PD4 Release)  
+> **Live Deployment:** [https://snoozr.onrender.com](https://snoozr.onrender.com)  
+> **Repository:** [Snoozr-Dollison-SelwynDave-G7](https://github.com/SelwynDaveDollison/Snoozr-Dollison-SelwynDave-G7.git)  
+> **Final SRS:** [docs/Snoozr-Dollison-SelwynDave-G7-SRS.pdf](docs/Snoozr-Dollison-SelwynDave-G7-SRS.pdf)
 
 ---
 
@@ -364,10 +366,16 @@ Snoozr/
 │       ├── tag_management.html   # Tag CRUD (create, rename, delete)
 │       ├── sleep_goal.html       # Sleep goal history & effective date updater
 │       └── sleep_summary_report.html # 7-to-90-day comprehensive analytics report with per-tag stats
+├── docs/
+│   ├── Snoozr-Dollison-SelwynDave-G7-SRS.pdf # Final Software Requirements Specification (PD4)
+│   ├── Snoozr-Dollison-SelwynDave-G7-PD2.pdf # PD2 Completion Report
+│   ├── Snoozr-Dollison-SelwynDave-G7-PD3.pdf # PD3 Hardening Report
+│   └── screenshots/          # Verified UI flow screenshots
 ├── tests/
 │   └── e2e_playwright.py     # Playwright browser automation test suite
+├── build.sh                  # Render build script (pip, collectstatic, migrate, seed_demo_data)
 ├── Dollison-Selwyn-SDD 2.pdf # Official Software Design Document (CSIT327)
-├── requirements.txt          # Python dependencies (Django, Pillow, psycopg2-binary, etc.)
+├── requirements.txt          # Python dependencies (Django, Pillow, psycopg2-binary, gunicorn, whitenoise)
 ├── .env.example              # Sample environment configuration
 └── README.md                 # Complete project documentation
 ```
@@ -408,3 +416,38 @@ This repository follows the strict branching model required for **Project Develo
   2. `feature/dashboard-goals`: Dashboard analytics, Chart.js weekly/monthly trend charts, goal tracker, and timezone settings (PR #2 &rarr; `develop`).
   3. `feature/search-tags-report`: Multi-criteria search/filter, tag management cascade, summary reporting, documentation, and test verification (PR #3 &rarr; `develop`).
 * **Release Workflow:** Once all feature branches are merged into `develop`, a final Pull Request merges `develop` into `main`. No merged feature branches are deleted.
+
+---
+
+## 🌐 12. Production Deployment & Demo Accounts (PD4)
+
+### 12.1 Live Deployment Link
+* **Production URL:** [https://snoozr.onrender.com](https://snoozr.onrender.com)
+* **Hosting Platform:** Render (Web Service deployed from `main` branch over HTTPS)
+* **Production Database:** Supabase Managed PostgreSQL (`sslmode=require`)
+* **WSGI & Static Server:** Gunicorn + WhiteNoise (`CompressedStaticFilesStorage`)
+
+### 12.2 Test Accounts (Per Role)
+The production database is pre-seeded via `python manage.py seed_demo_data` with one test account per role and 11 sample sleep logs across 14 days (including intentional gap days, versioned sleep goals, and 5 personal tags):
+
+| Role | Username | Email | Password | Landing View |
+|---|---|---|---|---|
+| **Student Member** | `student_demo` | `student@snoozr.app` | `SnoozrDemo2026!` | Member Dashboard (`/accounts/dashboard/member/`) |
+| **Administrator** | `admin_demo` | `admin@snoozr.app` | `SnoozrAdmin2026!` | Admin Dashboard (`/accounts/dashboard/admin/`) |
+
+*(Note: These are dedicated demonstration/test credentials only. Users can sign in using either username or email.)*
+
+### 12.3 Deployment Steps Followed
+1. **Hosted PostgreSQL Provisioning (Supabase):**
+   - Created a managed PostgreSQL project on Supabase and obtained the Session/Transaction Pooler connection credentials (`DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`).
+2. **Production Hardening (`snoozr_project/settings.py`):**
+   - Configured `DEBUG = False` by default, environment-driven `SECRET_KEY`, `ALLOWED_HOSTS`, and `CSRF_TRUSTED_ORIGINS` (including automatic `RENDER_EXTERNAL_HOSTNAME` support).
+   - Enabled `SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')`, `SECURE_SSL_REDIRECT`, `SESSION_COOKIE_SECURE`, `CSRF_COOKIE_SECURE`, `SECURE_CONTENT_TYPE_NOSNIFF`, and `X_FRAME_OPTIONS = 'DENY'`.
+   - Configured WhiteNoise middleware and `CompressedStaticFilesStorage` for static asset delivery.
+3. **Render Web Service Setup:**
+   - Connected the public GitHub repository (`SelwynDaveDollison/Snoozr-Dollison-SelwynDave-G7`) to a Render Web Service tracking the `main` branch.
+   - Set **Build Command** to `./build.sh` (installs `requirements.txt`, runs `collectstatic --no-input`, applies all Django `migrate` operations to Supabase, and runs idempotent `seed_demo_data`).
+   - Set **Start Command** to `gunicorn snoozr_project.wsgi:application`.
+   - Configured all secrets (`SECRET_KEY`, `DEBUG=False`, `DB_ENGINE`, `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `ALLOWED_HOSTS`, `CSRF_TRUSTED_ORIGINS`) in Render's Environment Variables dashboard (never committed to git).
+4. **Post-Deployment Verification:**
+   - Verified public HTTPS access in an incognito browser, tested Student Member and Admin logins, confirmed static CSS/JS/Three.js assets load cleanly, verified Sleep Log CRUD / History / Tags / Dashboard / Report flows, and confirmed invalid URLs render the custom Starry Night `404` page.
