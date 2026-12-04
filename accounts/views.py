@@ -15,6 +15,11 @@ from .models import CustomUser, Profile
 from sleep_tracking.models import SleepGoal, SleepLog, Tag
 
 
+def landing_view(request):
+    """Public Starry Night landing page introducing Snoozr."""
+    return render(request, 'landing.html')
+
+
 def register_view(request):
     """Handle user registration (F-01, BR-01, BR-02, BR-03, BR-14)."""
     if request.user.is_authenticated:
